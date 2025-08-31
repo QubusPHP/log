@@ -28,9 +28,9 @@ class PHPMailerLogger extends BaseLogger implements LoggerInterface
 {
     public ?string $subject = null;
 
-    protected string|array $to;
+    protected string|array $to = [];
 
-    protected string $from;
+    protected string $from = '';
 
     protected string $encoding = 'utf-8';
 
@@ -88,8 +88,8 @@ class PHPMailerLogger extends BaseLogger implements LoggerInterface
      */
     public function setEncoding(string $encoding): void
     {
-        if (strpos(haystack: $encoding, needle: "\n") !== false
-            || strpos(haystack: $encoding, needle: "\r") !== false
+        if (str_contains($encoding, "\n")
+            || str_contains($encoding, "\r")
         ) {
             throw new TypeException(
                 message: 'The encoding can not contain newline characters to prevent email header injection.'

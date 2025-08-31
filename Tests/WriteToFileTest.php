@@ -4,25 +4,31 @@ declare(strict_types=1);
 
 namespace Qubus\Tests\Log;
 
+use League\Flysystem\FilesystemException;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 use Qubus\Config\Collection;
+use Qubus\Exception\Exception;
 use Qubus\FileSystem\Adapter\LocalFlysystemAdapter;
 use Qubus\FileSystem\FileSystem;
 use Qubus\Log\Loggers\FileLogger;
+
+use ReflectionException;
 
 use function count;
 use function date;
 use function end;
 use function explode;
-use function strpos;
 
 class WriteToFileTest extends TestCase
 {
     protected LocalFlysystemAdapter $adapter;
     protected FileSystem $filesystem;
 
+    /**
+     * @throws Exception
+     */
     public function setUp(): void
     {
         $config = Collection::factory([
@@ -33,6 +39,10 @@ class WriteToFileTest extends TestCase
         $this->filesystem = new FileSystem($this->adapter);
     }
 
+    /**
+     * @throws ReflectionException
+     * @throws FilesystemException
+     */
     public function testWritingToFile()
     {
         $logger = new FileLogger($this->filesystem, LogLevel::INFO);
@@ -49,13 +59,17 @@ class WriteToFileTest extends TestCase
 
         $containHorse = false;
 
-        if (strpos(end($log), 'horse') !== false) {
+        if (str_contains(end($log), 'horse')) {
             $containHorse = true;
         }
 
         Assert::assertTrue($containHorse);
     }
 
+    /**
+     * @throws ReflectionException
+     * @throws FilesystemException
+     */
     public function testNotWritingToFile()
     {
         $logger = new FileLogger($this->filesystem, LogLevel::INFO);
@@ -72,13 +86,17 @@ class WriteToFileTest extends TestCase
 
         $containHorse = false;
 
-        if (strpos(end($log), 'cat') !== false) {
+        if (str_contains(end($log), 'cat')) {
             $containHorse = true;
         }
 
         Assert::assertFalse($containHorse);
     }
 
+    /**
+     * @throws ReflectionException
+     * @throws FilesystemException
+     */
     public function testWritingArrayToFile()
     {
         $logger = new FileLogger($this->filesystem, LogLevel::INFO);
@@ -96,7 +114,7 @@ class WriteToFileTest extends TestCase
 
         $containsArray = false;
 
-        if (strpos($logs, 'spirit') !== false) {
+        if (str_contains($logs, 'spirit')) {
             $containsArray = true;
         }
 

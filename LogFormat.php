@@ -39,7 +39,7 @@ class LogFormat implements Format
     public function create(string|LogLevel $level, string|Stringable $message, array $context = []): string
     {
         // Assemble the message. Ex. [2020-12-17 8:54:03.355345] [DEBUG] hello
-        $message = '[' . (new QubusDateTime())->format(format: 'Y-m-d G:i:s.u') . '] '
+        $message = '[' . new QubusDateTime()->format(format: 'Y-m-d G:i:s.u') . '] '
         . '[' . strtoupper(string: $level) . '] ' . $message;
 
         // If an array was passed as well, export it to a string

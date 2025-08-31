@@ -31,22 +31,22 @@ use function wordwrap;
 
 class PhpMailLogger extends BaseLogger implements LoggerInterface
 {
-    public string $subject;
+    public string $subject = '';
 
     public int $maxColumn = 50;
 
     /** @var string|array $to */
-    protected string|array $to;
+    protected string|array $to = [];
 
     protected array $headers = [];
 
     protected array $parameters = [];
 
-    protected string $contentType;
+    protected string $contentType = '';
 
     protected string $encoding = 'utf-8';
 
-    protected string $from;
+    protected string $from = '';
 
     protected ?Format $logFormat = null;
 
@@ -94,7 +94,7 @@ class PhpMailLogger extends BaseLogger implements LoggerInterface
         $headers = ltrim(string: implode(separator: "\r\n", array: $this->headers) . "\r\n", characters: "\r\n");
         $headers .= 'Content-type: ' . $contentType . '; charset=' . $this->getEncoding() . "\r\n";
 
-        if ($contentType === 'text/html' && false === strpos(haystack: $headers, needle: 'MIME-Version:')) {
+        if ($contentType === 'text/html' && !str_contains($headers, 'MIME-Version:')) {
             $headers .= 'MIME-Version: 1.0' . "\r\n";
         }
 
@@ -121,7 +121,9 @@ class PhpMailLogger extends BaseLogger implements LoggerInterface
     public function setHeader(array $headers): static
     {
         foreach ((array) $headers as $header) {
-            if (strpos(haystack: $header, needle: "\n") !== false || strpos(haystack: $header, needle: "\r") !== false) {
+            if (str_contains($header, "\n")
+                    || str_contains($header, "\r")
+            ) {
                 throw new TypeException(message: 'Headers can not contain newline characters for security reasons.');
             }
             $this->headers[] = $header;
@@ -148,7 +150,8 @@ class PhpMailLogger extends BaseLogger implements LoggerInterface
      */
     public function setContentType(string $contentType): static
     {
-        if (strpos(haystack: $contentType, needle: "\n") !== false || strpos(haystack: $contentType, needle: "\r") !== false) {
+        if (str_contains($contentType, "\n")
+                || str_contains($contentType, "\r")) {
             throw new TypeException(
                 message: 'The content type can not contain newline characters to prevent email header injection.'
             );
@@ -174,7 +177,8 @@ class PhpMailLogger extends BaseLogger implements LoggerInterface
      */
     public function setEncoding(string $encoding): static
     {
-        if (strpos($encoding, "\n") !== false || strpos($encoding, "\r") !== false) {
+        if (str_contains($encoding, "\n")
+                || str_contains($encoding, "\r")) {
             throw new TypeException(
                 message: 'The encoding can not contain newline characters to prevent email header injection'
             );

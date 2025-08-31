@@ -8,15 +8,20 @@ use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 use Qubus\Config\Collection;
+use Qubus\Exception\Exception;
 use Qubus\FileSystem\Adapter\LocalFlysystemAdapter;
 use Qubus\FileSystem\FileSystem;
 use Qubus\Log\Loggers\FileLogger;
+use ReflectionException;
 
 class LogLevelTest extends TestCase
 {
     protected LocalFlysystemAdapter $adapter;
     protected FileSystem $filesystem;
 
+    /**
+     * @throws Exception
+     */
     public function setUp(): void
     {
         $config = Collection::factory([
@@ -27,6 +32,9 @@ class LogLevelTest extends TestCase
         $this->filesystem = new FileSystem($this->adapter);
     }
 
+    /**
+     * @throws ReflectionException
+     */
     public function testLogLevels()
     {
         $logger = new FileLogger($this->filesystem, LogLevel::DEBUG);

@@ -15,7 +15,6 @@ namespace Qubus\Log\Loggers;
 
 use PDO;
 use Psr\Log\LoggerInterface;
-use Qubus\Exception\Data\TypeException;
 use Stringable;
 
 use function array_keys;
@@ -26,16 +25,10 @@ class DatabaseLogger extends BaseLogger implements LoggerInterface
 {
     public ?string $table = null;
 
-    protected PDO $db;
+    protected ?PDO $db = null;
 
-    /**
-     * @throws TypeException
-     */
     public function setDb(PDO $value): void
     {
-        if (! $value instanceof PDO) {
-            throw new TypeException(message: 'To connect to the database, you will need to use PDO.');
-        }
         $this->db = $value;
     }
 

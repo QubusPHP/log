@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Qubus\Tests\Log;
 
+use League\Flysystem\FilesystemException;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 use Qubus\Config\Collection;
+use Qubus\Exception\Exception;
 use Qubus\FileSystem\Adapter\LocalFlysystemAdapter;
 use Qubus\FileSystem\FileSystem;
 use Qubus\Log\Logger;
 use Qubus\Log\Loggers\FileLogger;
+use ReflectionException;
 use SplObjectStorage;
 
 use function date;
@@ -22,6 +25,9 @@ class InterpolateTest extends TestCase
     protected LocalFlysystemAdapter $adapter;
     protected FileSystem $filesystem;
 
+    /**
+     * @throws Exception
+     */
     public function setUp(): void
     {
         $config = Collection::factory([
@@ -32,6 +38,10 @@ class InterpolateTest extends TestCase
         $this->filesystem = new FileSystem($this->adapter);
     }
 
+    /**
+     * @throws ReflectionException
+     * @throws FilesystemException
+     */
     public function testInterpolate()
     {
         $logger = new FileLogger($this->filesystem, LogLevel::INFO);
@@ -46,13 +56,17 @@ class InterpolateTest extends TestCase
 
         $containsCat = false;
 
-        if (strpos($logs, 'cat') !== false) {
+        if (str_contains($logs, 'cat')) {
             $containsCat = true;
         }
 
         Assert::assertTrue($containsCat);
     }
 
+    /**
+     * @throws ReflectionException
+     * @throws FilesystemException
+     */
     public function testInterpolateWithSplObjectStorage()
     {
         $storage = new SplObjectStorage();
@@ -71,7 +85,7 @@ class InterpolateTest extends TestCase
 
         $containsDog = false;
 
-        if (strpos($logs, 'dog') !== false) {
+        if (str_contains($logs, 'dog')) {
             $containsDog = true;
         }
 

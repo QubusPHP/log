@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Qubus\Tests\Log;
 
+use League\Flysystem\FilesystemException;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
 use Qubus\Config\Collection;
+use Qubus\Exception\Exception;
 use Qubus\FileSystem\Adapter\LocalFlysystemAdapter;
 use Qubus\FileSystem\FileSystem;
 use Qubus\Log\Filename;
@@ -15,6 +17,8 @@ use Qubus\Log\Format;
 use Qubus\Log\LogFilename;
 use Qubus\Log\LogFormat;
 use Qubus\Log\Loggers\FileLogger;
+
+use ReflectionException;
 
 use function count;
 use function date;
@@ -27,6 +31,9 @@ class LogClassesTest extends TestCase
     protected LocalFlysystemAdapter $adapter;
     protected FileSystem $filesystem;
 
+    /**
+     * @throws Exception
+     */
     public function setUp(): void
     {
         $config = Collection::factory([
@@ -36,7 +43,11 @@ class LogClassesTest extends TestCase
         $this->adapter = new LocalFlysystemAdapter($config);
         $this->filesystem = new FileSystem($this->adapter);
     }
-    
+
+    /**
+     * @throws ReflectionException
+     * @throws FilesystemException
+     */
     public function testSpecifyingLogClasses()
     {
         $logger = new FileLogger($this->filesystem, LogLevel::DEBUG);
@@ -62,7 +73,7 @@ class LogClassesTest extends TestCase
 
         $containHorse = false;
 
-        if (strpos(end($log), 'cat') !== false) {
+        if (str_contains(end($log), 'cat')) {
             $containHorse = true;
         }
 

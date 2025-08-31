@@ -77,7 +77,7 @@ abstract class BaseLogger extends AbstractLogger
 
     protected function getDate(): string
     {
-        return (new DateTime())->format(format: $this->dateFormat);
+        return new DateTime()->format(format: $this->dateFormat);
     }
 
     /**
