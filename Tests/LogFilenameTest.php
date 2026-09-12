@@ -6,42 +6,18 @@ namespace Qubus\Tests\Log;
 
 use League\Flysystem\FilesystemException;
 use PHPUnit\Framework\Assert;
-use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
-use Qubus\Config\Collection;
-use Qubus\Exception\Exception;
-use Qubus\FileSystem\Adapter\LocalFlysystemAdapter;
-use Qubus\FileSystem\FileSystem;
 use Qubus\Log\LogFilename;
 use Qubus\Log\Loggers\FileLogger;
-
-use ReflectionException;
 
 use function count;
 use function date;
 use function end;
 use function explode;
-use function strpos;
 
-class LogFilenameTest extends TestCase
+class LogFilenameTest extends FileLoggerTestCase
 {
-    protected LocalFlysystemAdapter $adapter;
-    protected FileSystem $filesystem;
-
-    /**
-     * @throws Exception
-     */
-    public function setUp(): void
-    {
-        $config = Collection::factory([
-            'path' => __DIR__ . '/config',
-        ]);
-
-        $this->adapter = new LocalFlysystemAdapter($config);
-        $this->filesystem = new FileSystem($this->adapter);
-    }
-    
-    public function testCreateFilename()
+    public function testCreateFilename(): void
     {
         $logFile = new LogFilename();
         $expectedResult = 'info' . '-' . date('Y-m-d') . '.log';
@@ -50,10 +26,9 @@ class LogFilenameTest extends TestCase
     }
 
     /**
-     * @throws ReflectionException
      * @throws FilesystemException
      */
-    public function testSettingPropertiesInLogger()
+    public function testSettingPropertiesInLogger(): void
     {
         $logger = new FileLogger($this->filesystem, LogLevel::INFO);
         $logger->setFilenameFormat('Y-m-d');

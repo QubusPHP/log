@@ -1,17 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<phpunit bootstrap="vendor/autoload.php"
-         backupGlobals="false"
-         backupStaticAttributes="false"
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.5/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
          colors="true"
-         verbose="true"
-         convertErrorsToExceptions="true"
-         convertNoticesToExceptions="true"
-         convertWarningsToExceptions="true"
-         processIsolation="false"
-         stopOnFailure="false">
+         cacheDirectory=".phpunit.cache">
     <testsuites>
         <testsuite name="Log Test Suite">
             <directory>Tests</directory>
         </testsuite>
     </testsuites>
+    <source>
+        <include>
+            <directory>Loggers</directory>
+            <file>Context.php</file>
+            <file>Level.php</file>
+            <file>Logger.php</file>
+            <file>LogFormat.php</file>
+            <file>JsonFormat.php</file>
+            <file>LogFilename.php</file>
+        </include>
+    </source>
 </phpunit>

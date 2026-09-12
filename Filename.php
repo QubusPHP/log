@@ -13,9 +13,7 @@ declare(strict_types=1);
 
 namespace Qubus\Log;
 
-use Psr\Log\LogLevel;
-
 interface Filename
 {
-    public function create(string|LogLevel $level, string $filenameFormat, string $filenameExtension): string;
+    public function create(string $level, string $filenameFormat, string $filenameExtension): string;
 }

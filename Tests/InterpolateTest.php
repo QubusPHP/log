@@ -6,43 +6,19 @@ namespace Qubus\Tests\Log;
 
 use League\Flysystem\FilesystemException;
 use PHPUnit\Framework\Assert;
-use PHPUnit\Framework\TestCase;
 use Psr\Log\LogLevel;
-use Qubus\Config\Collection;
-use Qubus\Exception\Exception;
-use Qubus\FileSystem\Adapter\LocalFlysystemAdapter;
-use Qubus\FileSystem\FileSystem;
 use Qubus\Log\Logger;
 use Qubus\Log\Loggers\FileLogger;
-use ReflectionException;
 use SplObjectStorage;
 
 use function date;
-use function strpos;
 
-class InterpolateTest extends TestCase
+class InterpolateTest extends FileLoggerTestCase
 {
-    protected LocalFlysystemAdapter $adapter;
-    protected FileSystem $filesystem;
-
     /**
-     * @throws Exception
-     */
-    public function setUp(): void
-    {
-        $config = Collection::factory([
-            'path' => __DIR__ . '/config',
-        ]);
-
-        $this->adapter = new LocalFlysystemAdapter($config);
-        $this->filesystem = new FileSystem($this->adapter);
-    }
-
-    /**
-     * @throws ReflectionException
      * @throws FilesystemException
      */
-    public function testInterpolate()
+    public function testInterpolate(): void
     {
         $logger = new FileLogger($this->filesystem, LogLevel::INFO);
 
@@ -64,14 +40,13 @@ class InterpolateTest extends TestCase
     }
 
     /**
-     * @throws ReflectionException
      * @throws FilesystemException
      */
-    public function testInterpolateWithSplObjectStorage()
+    public function testInterpolateWithSplObjectStorage(): void
     {
         $storage = new SplObjectStorage();
 
-        $storage->attach(new FileLogger($this->filesystem, LogLevel::INFO));
+        $storage[new FileLogger($this->filesystem, LogLevel::INFO)] = null;
 
         $logger = new Logger($storage);
 

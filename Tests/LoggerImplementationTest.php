@@ -14,35 +14,14 @@ declare(strict_types=1);
 namespace Qubus\Tests\Log;
 
 use PHPUnit\Framework\Assert;
-use PHPUnit\Framework\TestCase;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
-use Qubus\Config\Collection;
-use Qubus\Exception\Exception;
-use Qubus\FileSystem\Adapter\LocalFlysystemAdapter;
-use Qubus\FileSystem\FileSystem;
 use Qubus\Log\Loggers\FileLogger;
 
-class LoggerImplementationTest extends TestCase
+class LoggerImplementationTest extends FileLoggerTestCase
 {
-    protected LocalFlysystemAdapter $adapter;
-    protected FileSystem $filesystem;
-
-    /**
-     * @throws Exception
-     */
-    public function setUp(): void
-    {
-        $config = Collection::factory([
-            'path' => __DIR__ . '/config',
-        ]);
-
-        $this->adapter = new LocalFlysystemAdapter($config);
-        $this->filesystem = new FileSystem($this->adapter);
-    }
-    
-    public function testIfItImplementsPsrThree()
+    public function testIfItImplementsPsrThree(): void
     {
         $logger = new FileLogger($this->filesystem, LogLevel::INFO);
         Assert::assertInstanceOf(LoggerInterface::class, $logger);

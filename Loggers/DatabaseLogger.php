@@ -13,18 +13,15 @@ declare(strict_types=1);
 
 namespace Qubus\Log\Loggers;
 
+use InvalidArgumentException;
 use PDO;
-use Psr\Log\LoggerInterface;
+use Qubus\Log\Context;
+use RuntimeException;
 use Stringable;
 
-use function array_keys;
-use function implode;
-use function sprintf;
-
-class DatabaseLogger extends BaseLogger implements LoggerInterface
+class DatabaseLogger extends BaseLogger
 {
-    public ?string $table = null;
-
+    protected ?string $table = null;
     protected ?PDO $db = null;
 
     public function setDb(PDO $value): void
@@ -34,34 +31,51 @@ class DatabaseLogger extends BaseLogger implements LoggerInterface
 
     public function getDb(): PDO
     {
-        return $this->db;
+        return $this->db ?? throw new RuntimeException('A PDO connection is required.');
     }
 
-    /**
-     * @param mixed $level
-     * @param string|Stringable $message
-     * @param array $context
-     */
+    public function setTable(string $table): void
+    {
+        if (!preg_match('/\A[A-Za-z_][A-Za-z0-9_]*\z/D', $table)) {
+            throw new InvalidArgumentException('The log table must be a simple SQL identifier.');
+        }
+        $this->table = $table;
+    }
+
+    public function getTable(): ?string
+    {
+        return $this->table;
+    }
+
     public function log($level, string|Stringable $message, array $context = []): void
     {
-        $this->execute(
-            [
-                'date'    => $this->getDate(),
-                'level'   => $level,
-                'message' => $this->interpolate(message: $message, context: $context),
-                'context' => $this->stringify(data: $context),
-            ]
-        );
+        if (!$this->isAvailable($level)) {
+            return;
+        }
+        $context = new Context()->normalize($context);
+        $this->execute([
+            'date' => $this->getDate(),
+            'level' => $level,
+            'message' => Context::interpolate($message, $context),
+            'context' => Context::json($context),
+        ]);
     }
 
-    /**
-     * @param array $data
-     */
     protected function execute(array $data): void
     {
-        $keys = array_keys(array: $data);
-        $sth = $this->getDb()->prepare(query: sprintf('INSERT INTO %s', $this->table)
-            . ' (' . implode(separator: ', ', array: $keys) . ') VALUES ( ' . implode(separator: ', :', array: $keys) . ')');
-        $sth->execute(params: $data);
+        if ($this->table === null) {
+            throw new RuntimeException('A log table is required.');
+        }
+        // Revalidate even when a subclass has changed the protected property.
+        $this->setTable($this->table);
+        $db = $this->getDb();
+        $driver = $db->getAttribute(PDO::ATTR_DRIVER_NAME);
+        $quote = $driver === 'mysql' ? '`' : '"';
+        $table = $quote . $this->table . $quote;
+        $statement = $db->prepare('INSERT INTO ' . $table
+            . ' (date, level, message, context) VALUES (:date, :level, :message, :context)');
+        if ($statement === false || !$statement->execute($data)) {
+            throw new RuntimeException('Unable to insert the log record.');
+        }
     }
 }

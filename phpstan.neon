@@ -1,0 +1,12 @@
+parameters:
+    level: 5
+    paths:
+        - Loggers
+        - Context.php
+        - Filename.php
+        - Format.php
+        - JsonFormat.php
+        - Level.php
+        - LogFilename.php
+        - LogFormat.php
+        - Logger.php

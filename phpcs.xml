@@ -6,18 +6,22 @@
     <arg name="cache" value=".phpcs-cache"/>
     <arg name="colors"/>
     <arg name="extensions" value="php"/>
-    <arg name="parallel" value="80"/>
+    <arg name="parallel" value="4"/>
 
     <!-- Show progress -->
     <arg value="p"/>
 
     <!-- Paths to check -->
     <file>./Loggers</file>
+    <file>./Tests</file>
     <file>./Filename.php</file>
     <file>./Format.php</file>
     <file>./LogFilename.php</file>
     <file>./LogFormat.php</file>
     <file>./Logger.php</file>
+    <file>./Context.php</file>
+    <file>./Level.php</file>
+    <file>./JsonFormat.php</file>
 
     <!-- Include rules from the Qubus Coding Standard -->
     <rule ref="QubusCodingStandard"/>

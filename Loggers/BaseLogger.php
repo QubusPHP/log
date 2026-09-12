@@ -13,144 +13,102 @@ declare(strict_types=1);
 
 namespace Qubus\Log\Loggers;
 
-use DateTime;
+use DateTimeImmutable;
+use InvalidArgumentException;
+use LogicException;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;
-use Qubus\Exception\Exception;
-use ReflectionClass;
-use ReflectionException;
-
-use function in_array;
-use function is_array;
-use function is_object;
-use function json_encode;
-use function method_exists;
-use function strtr;
+use Qubus\Log\Context;
+use Qubus\Log\Level;
+use ReflectionObject;
+use Stringable;
 
 abstract class BaseLogger extends AbstractLogger
 {
     public bool $enabled = true;
-    public string $dateFormat = 'Y-m-d G:i:s.u';
+    public string $dateFormat = 'Y-m-d H:i:s.u';
+    protected string $threshold = LogLevel::DEBUG;
 
-    /**
-     * Associative array of the log levels that are given a numerical value
-     * to allow comparison of the threshold and the method calling log.
-     *
-     * @var array
-     */
-    public array $levels = [
-        LogLevel::EMERGENCY => 7,
-        LogLevel::ALERT     => 6,
-        LogLevel::CRITICAL  => 5,
-        LogLevel::ERROR     => 4,
-        LogLevel::WARNING   => 3,
-        LogLevel::NOTICE    => 2,
-        LogLevel::INFO      => 1,
-        LogLevel::DEBUG     => 0,
-    ];
-
-    /**
-     * @param array $params
-     * @throws ReflectionException
-     */
     public function __construct(array $params = [])
     {
-        $reflection = new ReflectionClass($this);
+        $reflection = new ReflectionObject($this);
         foreach ($params as $name => $value) {
-            $property = $reflection->getProperty(name: $name);
-            if ($reflection->hasMethod(name: 'set' . $name)) {
-                $this->{'set' . $name}($value);
-            } elseif ($property->isPublic()) {
+            if (!is_string($name)) {
+                throw new InvalidArgumentException('Logger option names must be strings.');
+            }
+            $setter = 'set' . $name;
+            if ($reflection->hasMethod($setter) && $reflection->getMethod($setter)->isPublic()) {
+                $this->{$setter}($value);
+            } elseif (
+                $reflection->hasProperty($name)
+                && ($property = $reflection->getProperty($name))->isPublic()
+                && !$property->isReadOnly() && !$property->isStatic()
+            ) {
                 $this->{$name} = $value;
+            } else {
+                throw new InvalidArgumentException('Unknown or unwritable logger option: ' . $name);
             }
         }
     }
 
-    /**
-     * @param $level
-     * @return bool
-     */
-    public function isAvailable($level): bool
+    public function setThreshold(string $threshold): void
     {
-        return $this->enabled && ($this->levels === null || in_array($level, $this->levels));
+        $this->threshold = Level::validate($threshold);
+    }
+
+    public function getThreshold(): string
+    {
+        return $this->threshold;
+    }
+
+    public function isAvailable(mixed $level): bool
+    {
+        $level = Level::validate($level);
+
+        return $this->enabled && Level::PRIORITIES[$level] >= Level::PRIORITIES[$this->threshold];
     }
 
     protected function getDate(): string
     {
-        return new DateTime()->format(format: $this->dateFormat);
+        return new DateTimeImmutable()->format($this->dateFormat);
     }
 
-    /**
-     * @param array $data
-     * @return string
-     */
     protected function stringify(array $data = []): string
     {
-        return $data !== [] ? json_encode(value: $data) : '';
+        return $data === [] ? '' : Context::json(new Context()->normalize($data));
     }
 
-    /**
-     * @param $message
-     * @param array $context
-     * @return string
-     */
-    protected function interpolate($message, array $context = []): string
+    protected function interpolate(string|Stringable $message, array $context = []): string
     {
-        $replace = [];
-        foreach ($context as $key => $val) {
-            if (! is_array(value: $val) &&
-                (! is_object(value: $val) || method_exists(object_or_class: $val, method: '__toString'))) {
-                $replace['{' . $key . '}'] = $val;
-            }
-        }
-        return strtr($message, $replace);
+        return Context::interpolate($message, new Context()->normalize($context));
     }
 
-    /**
-     * @param $name
-     * @return mixed
-     * @throws Exception
-     */
-    public function __get($name)
+    public function __get(string $name): mixed
     {
         $getter = 'get' . $name;
-        if (method_exists(object_or_class: $this, method: $getter)) {
-            return $this->{$getter};
-        }
-        if (method_exists(object_or_class: $this, method: 'set' . $name)) {
-            throw new Exception(message: 'Getting write-only property: ' . static::class . '::' . $name);
+        if (is_callable([$this, $getter]) && new ReflectionObject($this)->getMethod($getter)->isPublic()) {
+            return $this->{$getter}();
         }
 
-        throw new Exception(message: 'Getting unknown property: ' . static::class . '::' . $name);
+        throw new LogicException('Unknown or unreadable property: ' . static::class . '::' . $name);
     }
 
-    /**
-     * @param $name
-     * @param $value
-     * @throws Exception
-     */
-    public function __set($name, $value)
+    public function __set(string $name, mixed $value): void
     {
         $setter = 'set' . $name;
-        if (method_exists(object_or_class: $this, method: $setter)) {
+        if (is_callable([$this, $setter]) && new ReflectionObject($this)->getMethod($setter)->isPublic()) {
             $this->{$setter}($value);
-        } elseif (method_exists(object_or_class: $this, method: 'get' . $name)) {
-            throw new Exception(message: 'Setting read-only property: ' . static::class . '::' . $name);
-        } else {
-            throw new Exception(message: 'Setting unknown property: ' . static::class . '::' . $name);
+            return;
         }
+
+        throw new LogicException('Unknown or unwritable property: ' . static::class . '::' . $name);
     }
 
-    /**
-     * @param $name
-     * @return bool
-     */
-    public function __isset($name)
+    public function __isset(string $name): bool
     {
         $getter = 'get' . $name;
-        if (method_exists(object_or_class: $this, method: $getter)) {
-            return $this->{$getter}() !== null;
-        }
-        return false;
+
+        return is_callable([$this, $getter]) && new ReflectionObject($this)->getMethod($getter)->isPublic()
+        && $this->{$getter}() !== null;
     }
 }
